@@ -1,0 +1,32 @@
+# 本地配置文件（可能包含 TTS Token 与个人路径）
+config.json
+
+# 编译产物与第三方二进制
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+ffmpeg.exe
+ffprobe.exe
+bin/
+ffmpeg/
+
+# 测试数据与生成结果
+*.ppt
+*.pptx
+*.mp4
+*.mp3
+*.wav
+*.srt
+.ppt2mp4_temp/
+test/
+testdata/
+output/
+out/
+
+# 编辑器与系统文件
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,27 @@
+{
+  "input": "",
+  "output": "",
+  "width": 1920,
+  "fps": 30,
+  "slideDuration": 5,
+  "noSubtitle": false,
+  "bgm": "",
+  "bgmVolume": 0.2,
+  "tts": {
+    "provider": "none",
+    "local_url": "",
+    "local_post": "",
+    "local_voice": "default",
+    "local_format": "wav",
+    "volc_app_id": "",
+    "volc_token": "",
+    "volc_cluster": "volcano_tts",
+    "volc_voice": "",
+    "volc_format": "mp3",
+    "chattts_url": "",
+    "chattts_voice": "",
+    "chattts_format": "wav",
+    "chattts_max_runes": 55,
+    "chattts_max_token": 2048
+  }
+}

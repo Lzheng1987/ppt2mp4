@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>ppt2mp4 - PPT 转视频工具</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: "Microsoft YaHei", "Segoe UI", Arial, sans-serif; margin: 0; background: #f4f6fa; color: #222; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 24px; }
+  h1 { margin: 0 0 8px; font-size: 22px; }
+  .sub { color: #888; font-size: 13px; margin-bottom: 20px; }
+  .card { background: #fff; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.06); padding: 20px; margin-bottom: 18px; }
+  .card h2 { margin: 0 0 16px; font-size: 16px; border-left: 4px solid #4a7cff; padding-left: 10px; }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px 20px; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field.full { grid-column: 1 / -1; }
+  label { font-size: 13px; color: #555; }
+  input[type=text], input[type=number], input[type=password], select, textarea {
+    border: 1px solid #d4d9e3; border-radius: 6px; padding: 8px 10px; font-size: 13px; font-family: inherit;
+    background: #fff; width: 100%;
+  }
+  textarea { min-height: 60px; resize: vertical; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: #4a7cff; box-shadow: 0 0 0 2px rgba(74,124,255,.15); }
+  .row { display: flex; align-items: center; gap: 8px; }
+  .hint { font-size: 11px; color: #999; }
+  .input-row { display: flex; gap: 8px; }
+  .input-row input { flex: 1; }
+  .btn-browse { background: #eef1f7; border: 1px solid #d4d9e3; border-radius: 6px; padding: 0 14px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+  .btn-browse:hover { background: #e1e6f0; }
+  .tts-tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .tts-tab { padding: 7px 14px; border-radius: 20px; border: 1px solid #d4d9e3; background: #fff; cursor: pointer; font-size: 13px; }
+  .tts-tab.active { background: #4a7cff; color: #fff; border-color: #4a7cff; }
+  .tts-panel { display: none; }
+  .tts-panel.active { display: block; }
+  .actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  button { cursor: pointer; border: none; border-radius: 8px; padding: 11px 24px; font-size: 14px; font-family: inherit; }
+  .btn-primary { background: #4a7cff; color: #fff; }
+  .btn-primary:hover { background: #3a66e8; }
+  .btn-primary:disabled { background: #aab6d6; cursor: not-allowed; }
+  .btn-ghost { background: #eef1f7; color: #555; }
+  .btn-ghost:hover { background: #e1e6f0; }
+  .log {
+    background: #1e1e2e; color: #d4d4d4; font-family: Consolas, "Courier New", monospace;
+    font-size: 12px; padding: 14px; border-radius: 8px; height: 360px; overflow-y: auto;
+    white-space: pre-wrap; word-break: break-all; line-height: 1.6;
+  }
+  .log .err { color: #ff8a8a; }
+  .log .ok { color: #8ad08a; }
+  .status { font-size: 13px; color: #666; }
+  .status .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #ccc; margin-right: 6px; vertical-align: middle; }
+  .status .dot.run { background: #f0a020; animation: pulse 1s infinite; }
+  .status .dot.done { background: #4caf50; }
+  .status .dot.fail { background: #e53935; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+  .download { margin-top: 12px; }
+  .download a { color: #4a7cff; text-decoration: none; font-size: 13px; }
+  .download a:hover { text-decoration: underline; }
+  .batch-info { font-size: 13px; color: #4a7cff; font-weight: 500; }
+  /* 浏览对话框 */
+  .modal-mask { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: none; align-items: center; justify-content: center; z-index: 100; }
+  .modal-mask.show { display: flex; }
+  .modal { background: #fff; border-radius: 10px; width: 640px; max-width: 92vw; max-height: 80vh; display: flex; flex-direction: column; overflow: hidden; }
+  .modal-header { padding: 14px 18px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; }
+  .modal-header h3 { margin: 0; font-size: 15px; }
+  .modal-close { cursor: pointer; font-size: 20px; color: #999; background: none; border: none; padding: 0 6px; }
+  .modal-path { padding: 8px 18px; border-bottom: 1px solid #eee; font-size: 12px; color: #666; font-family: Consolas, monospace; word-break: break-all; }
+  .modal-body { flex: 1; overflow-y: auto; padding: 6px 0; }
+  .browse-item { padding: 8px 18px; cursor: pointer; font-size: 13px; display: flex; align-items: center; gap: 8px; }
+  .browse-item:hover { background: #f0f4ff; }
+  .browse-item .icon { width: 16px; text-align: center; }
+  .browse-item.dir .icon { color: #f0a020; }
+  .browse-item.file .icon { color: #4a7cff; }
+  .modal-footer { padding: 12px 18px; border-top: 1px solid #eee; display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
+  .modal-footer .cur { flex: 1; font-size: 12px; color: #888; font-family: Consolas, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>ppt2mp4 · PPT 转视频工具</h1>
+  <div class="sub">将 PPTX 解析为图片，按备注合成讲解语音，生成带字幕与背景音乐的 MP4。支持选择目录批量处理。</div>
+
+  <div class="card">
+    <h2>基础配置</h2>
+    <div class="grid">
+      <div class="field full">
+        <label>输入 PPT 文件 / 目录（选目录则批量处理其下所有 ppt/pptx） *</label>
+        <div class="input-row">
+          <input type="text" id="input" placeholder="C:\path\to\demo.pptx 或 C:\path\to\dir">
+          <button class="btn-browse" id="browseInput">选择文件/目录</button>
+        </div>
+      </div>
+      <div class="field full">
+        <label>输出 MP4 路径或目录（留空则与输入同目录同名 .mp4；批量时此项应为目录）</label>
+        <div class="input-row">
+          <input type="text" id="output" placeholder="C:\path\to\output.mp4 或 C:\path\to\outdir">
+          <button class="btn-browse" id="browseOutput">选择目录</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>导出图片宽度（像素）</label>
+        <input type="number" id="width" value="1920">
+      </div>
+      <div class="field">
+        <label>视频帧率（FPS）</label>
+        <input type="number" id="fps" value="30">
+      </div>
+      <div class="field">
+        <label>无讲解幻灯片停留秒数</label>
+        <input type="number" id="slideDuration" value="5" step="0.5">
+      </div>
+      <div class="field">
+        <label>背景音乐文件路径（可选）</label>
+        <div class="input-row">
+          <input type="text" id="bgm" placeholder="C:\path\to\bgm.mp3">
+          <button class="btn-browse" id="browseBGM">选择文件</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>背景音乐音量（0~1）</label>
+        <input type="number" id="bgmVolume" value="0.2" step="0.05" min="0" max="1">
+      </div>
+      <div class="field">
+        <label>字幕</label>
+        <div class="row">
+          <input type="checkbox" id="noSubtitle"> <span class="hint">勾选则不烧录字幕</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>讲解语音（TTS）</h2>
+    <div class="tts-tabs">
+      <div class="tts-tab active" data-tts="none">不启用</div>
+      <div class="tts-tab" data-tts="local">本地 HTTP 服务</div>
+      <div class="tts-tab" data-tts="volc">火山引擎</div>
+      <div class="tts-tab" data-tts="chattts">ChatTTS</div>
+    </div>
+
+    <div class="tts-panel active" data-panel="none">
+      <span class="hint">不合成讲解语音，每张幻灯片按"停留秒数"生成静音片段。</span>
+    </div>
+
+    <div class="tts-panel" data-panel="local">
+      <div class="grid">
+        <div class="field full">
+          <label>服务地址（GET 可含 {text} 占位符；POST 为接口地址）</label>
+          <input type="text" id="local_url" placeholder="http://127.0.0.1:9880/tts?text={text}&text_lang=zh">
+        </div>
+        <div class="field full">
+          <label>POST JSON 模板（留空则用 GET；支持 {text} {voice} 占位符）</label>
+          <textarea id="local_post" placeholder='{"text":"{text}","speaker":"{voice}"}'></textarea>
+        </div>
+        <div class="field">
+          <label>说话人/音色</label>
+          <input type="text" id="local_voice" placeholder="default">
+        </div>
+        <div class="field">
+          <label>响应音频格式</label>
+          <select id="local_format">
+            <option value="wav">wav</option>
+            <option value="mp3">mp3</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="tts-panel" data-panel="volc">
+      <div class="grid">
+        <div class="field">
+          <label>App ID</label>
+          <input type="text" id="volc_app_id" placeholder="火山引擎语音 App ID">
+        </div>
+        <div class="field">
+          <label>Access Token</label>
+          <input type="password" id="volc_token" placeholder="访问令牌">
+        </div>
+        <div class="field">
+          <label>Cluster</label>
+          <input type="text" id="volc_cluster" placeholder="volcano_tts" value="volcano_tts">
+        </div>
+        <div class="field">
+          <label>音色（voice_type）</label>
+          <input type="text" id="volc_voice" placeholder="BV001_streaming" value="BV001_streaming">
+        </div>
+        <div class="field">
+          <label>音频格式</label>
+          <select id="volc_format">
+            <option value="mp3">mp3</option>
+            <option value="wav">wav</option>
+            <option value="ogg">ogg</option>
+          </select>
+        </div>
+      </div>
+      <span class="hint">火山引擎 TTS 需联网，配置前请先在火山引擎控制台开通"语音合成"服务并获取凭证。</span>
+    </div>
+
+    <div class="tts-panel" data-panel="chattts">
+      <div class="grid">
+        <div class="field full">
+          <label>ChatTTS WebUI 服务地址（填到 /tts 接口）</label>
+          <input type="text" id="chattts_url" placeholder="http://127.0.0.1:9966/tts">
+        </div>
+        <div class="field">
+          <label>音色（voice，如 1025.csv）</label>
+          <input type="text" id="chattts_voice" placeholder="1025.csv">
+        </div>
+        <div class="field">
+          <label>音频格式</label>
+          <select id="chattts_format">
+            <option value="wav">wav</option>
+            <option value="mp3">mp3</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>单段最大字符数（超出自动拆分拼接，默认 55）</label>
+          <input type="number" id="chattts_max_runes" placeholder="55" min="10" max="500">
+        </div>
+        <div class="field">
+          <label>infer_max_new_token（默认 2048）</label>
+          <input type="number" id="chattts_max_token" placeholder="2048" min="100" max="8192">
+        </div>
+      </div>
+      <span class="hint">兼容 ChatTTS-ui：POST form-urlencoded，响应 JSON 含 audio_files[].url，自动二次下载音频。长文本按"单段最大字符数"拆分多段合成后用 ffmpeg 拼接，避免触发 token 限制。</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="actions">
+      <button class="btn-primary" id="runBtn">开始转换</button>
+      <button class="btn-ghost" id="clearBtn">清空日志</button>
+      <div class="status" id="status"><span class="dot"></span>空闲</div>
+      <div class="batch-info" id="batchInfo"></div>
+    </div>
+    <div class="log" id="log"></div>
+    <div class="download" id="download"></div>
+  </div>
+</div>
+
+<!-- 目录浏览对话框 -->
+<div class="modal-mask" id="browseModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="browseTitle">选择路径</h3>
+      <button class="modal-close" id="browseClose">&times;</button>
+    </div>
+    <div class="modal-path" id="browsePath"></div>
+    <div class="modal-body" id="browseBody"></div>
+    <div class="modal-footer">
+      <div class="cur" id="browseCurrent"></div>
+      <button class="btn-ghost" id="browseSelectDir">选择当前目录</button>
+      <button class="btn-primary" id="browseConfirm" style="display:none">确认选择</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let activeTTS = 'none';
+
+// TTS 切换
+document.querySelectorAll('.tts-tab').forEach(tab => {
+  tab.onclick = () => {
+    document.querySelectorAll('.tts-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    activeTTS = tab.dataset.tts;
+    document.querySelectorAll('.tts-panel').forEach(p => p.classList.remove('active'));
+    document.querySelector(`.tts-panel[data-panel="${activeTTS}"]`).classList.add('active');
+  };
+});
+
+// ===== 目录浏览对话框 =====
+let browseMode = ''; // 'input' | 'output' | 'bgm'
+let browseCurrentPath = '';
+let browseSelectedPath = '';
+
+function openBrowse(mode) {
+  browseMode = mode;
+  browseCurrentPath = '';
+  browseSelectedPath = '';
+  $('browseModal').classList.add('show');
+  if (mode === 'output') {
+    $('browseTitle').textContent = '选择输出目录';
+    $('browseSelectDir').style.display = '';
+  } else if (mode === 'bgm') {
+    $('browseTitle').textContent = '选择背景音乐文件';
+    $('browseSelectDir').style.display = 'none';
+  } else {
+    $('browseTitle').textContent = '选择 PPT 文件或目录';
+    $('browseSelectDir').style.display = '';
+  }
+  loadBrowseDir('');
+}
+
+async function loadBrowseDir(dir) {
+  try {
+    const url = '/api/browse' + (dir ? '?dir=' + encodeURIComponent(dir) : '');
+    const r = await fetch(url);
+    const j = await r.json();
+    if (j.error) { alert(j.error); return; }
+    browseCurrentPath = j.current || '';
+    $('browsePath').textContent = browseCurrentPath || '(我的电脑)';
+    $('browseCurrent').textContent = browseCurrentPath || '';
+    const body = $('browseBody');
+    body.innerHTML = '';
+    if (!j.items) return;
+    for (const item of j.items) {
+      const div = document.createElement('div');
+      div.className = 'browse-item ' + (item.dir ? 'dir' : 'file');
+      div.innerHTML = `<span class="icon">${item.dir ? '📁' : '📄'}</span><span>${item.name}</span>`;
+      div.onclick = () => {
+        if (item.dir) {
+          loadBrowseDir(item.path);
+        } else {
+          // 选择文件
+          browseSelectedPath = item.path;
+          $('browseCurrent').textContent = item.path;
+          $('browseConfirm').style.display = '';
+        }
+      };
+      // 双击目录直接进入
+      div.ondblclick = () => {
+        if (item.dir) loadBrowseDir(item.path);
+      };
+      body.appendChild(div);
+    }
+    // 切换目录时清空文件选中
+    browseSelectedPath = browseCurrentPath;
+    $('browseConfirm').style.display = browseMode === 'output' ? 'none' : 'none';
+  } catch(e) {
+    alert('加载失败: ' + e.message);
+  }
+}
+
+$('browseInput').onclick = () => openBrowse('input');
+$('browseOutput').onclick = () => openBrowse('output');
+$('browseBGM').onclick = () => openBrowse('bgm');
+$('browseClose').onclick = () => $('browseModal').classList.remove('show');
+
+$('browseSelectDir').onclick = () => {
+  if (!browseCurrentPath) { alert('请先进入一个目录'); return; }
+  applyBrowseResult(browseCurrentPath);
+};
+
+$('browseConfirm').onclick = () => {
+  if (!browseSelectedPath) { alert('请选择一个文件'); return; }
+  applyBrowseResult(browseSelectedPath);
+};
+
+function applyBrowseResult(path) {
+  if (browseMode === 'input') $('input').value = path;
+  else if (browseMode === 'output') $('output').value = path;
+  else if (browseMode === 'bgm') $('bgm').value = path;
+  $('browseModal').classList.remove('show');
+}
+
+// 点击遮罩关闭
+$('browseModal').onclick = (e) => {
+  if (e.target.id === 'browseModal') $('browseModal').classList.remove('show');
+};
+
+// ===== 配置加载/保存 =====
+async function loadConfig() {
+  try {
+    const r = await fetch('/api/config');
+    if (r.ok) {
+      const c = await r.json();
+      applyConfig(c);
+    }
+  } catch(e) {}
+}
+
+function applyConfig(c) {
+  if (!c) return;
+  for (const [k, v] of Object.entries(c)) {
+    const el = $(k);
+    if (!el) continue;
+    if (el.type === 'checkbox') el.checked = !!v;
+    else el.value = v ?? '';
+  }
+  if (c.tts) {
+    activeTTS = c.tts.provider || 'none';
+    document.querySelectorAll('.tts-tab').forEach(t => t.classList.toggle('active', t.dataset.tts === activeTTS));
+    document.querySelectorAll('.tts-panel').forEach(p => p.classList.toggle('active', p.dataset.panel === activeTTS));
+    for (const [k, v] of Object.entries(c.tts)) {
+      const el = $(k);
+      if (el) el.value = v ?? '';
+    }
+  }
+}
+
+function collectConfig() {
+  const c = {
+    input: $('input').value.trim(),
+    output: $('output').value.trim(),
+    width: parseInt($('width').value) || 1920,
+    fps: parseInt($('fps').value) || 30,
+    slideDuration: parseFloat($('slideDuration').value) || 5,
+    bgm: $('bgm').value.trim(),
+    bgmVolume: parseFloat($('bgmVolume').value) || 0,
+    noSubtitle: $('noSubtitle').checked,
+    tts: {
+      provider: activeTTS,
+      local_url: $('local_url').value.trim(),
+      local_post: $('local_post').value,
+      local_voice: $('local_voice').value.trim(),
+      local_format: $('local_format').value,
+      volc_app_id: $('volc_app_id').value.trim(),
+      volc_token: $('volc_token').value.trim(),
+      volc_cluster: $('volc_cluster').value.trim(),
+      volc_voice: $('volc_voice').value.trim(),
+      volc_format: $('volc_format').value,
+      chattts_url: $('chattts_url').value.trim(),
+      chattts_voice: $('chattts_voice').value.trim(),
+      chattts_format: $('chattts_format').value,
+      chattts_max_runes: parseInt($('chattts_max_runes').value) || 0,
+      chattts_max_token: parseInt($('chattts_max_token').value) || 0,
+    }
+  };
+  return c;
+}
+
+async function saveConfig() {
+  try { await fetch('/api/config', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(collectConfig()) }); } catch(e) {}
+}
+
+// ===== 日志与状态 =====
+function appendLog(line, cls) {
+  const log = $('log');
+  const span = document.createElement('span');
+  if (cls) span.className = cls;
+  span.textContent = line + '\n';
+  log.appendChild(span);
+  log.scrollTop = log.scrollHeight;
+}
+
+function setStatus(state, text) {
+  const s = $('status');
+  s.innerHTML = `<span class="dot ${state}"></span>${text}`;
+}
+
+function setBatchInfo(total, index, name) {
+  const el = $('batchInfo');
+  if (total > 1) {
+    el.textContent = `批量 ${index}/${total}: ${name || ''}`;
+  } else {
+    el.textContent = '';
+  }
+}
+
+$('runBtn').onclick = async () => {
+  const cfg = collectConfig();
+  if (!cfg.input) { alert('请选择输入 PPT 文件或目录'); return; }
+  $('runBtn').disabled = true;
+  $('log').innerHTML = '';
+  $('download').innerHTML = '';
+  $('batchInfo').textContent = '';
+  setStatus('run', '转换中...');
+  await saveConfig();
+  try {
+    const r = await fetch('/api/run', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(cfg) });
+    const j = await r.json();
+    if (!r.ok || !j.ok) {
+      appendLog('启动失败: ' + (j.error || r.status), 'err');
+      setStatus('fail', '启动失败');
+      $('runBtn').disabled = false;
+      return;
+    }
+    pollStatus();
+  } catch(e) {
+    appendLog('请求失败: ' + e.message, 'err');
+    setStatus('fail', '请求失败');
+    $('runBtn').disabled = false;
+  }
+};
+
+$('clearBtn').onclick = () => { $('log').innerHTML = ''; };
+
+let pollTimer = null;
+function pollStatus() {
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(async () => {
+    try {
+      const r = await fetch('/api/status');
+      const j = await r.json();
+      if (j.logs && j.logs.length) {
+        const seen = parseInt($('log').dataset.seen || '0');
+        for (let i = seen; i < j.logs.length; i++) {
+          appendLog(j.logs[i].text, j.logs[i].cls);
+        }
+        $('log').dataset.seen = j.logs.length;
+      }
+      if (j.batchTotal > 0) {
+        setBatchInfo(j.batchTotal, j.batchIndex, j.batchName);
+      }
+      if (j.state === 'done') {
+        clearInterval(pollTimer); pollTimer = null;
+        setStatus('done', '完成');
+        $('runBtn').disabled = false;
+        $('batchInfo').textContent = '';
+        if (j.output) $('download').innerHTML = `输出文件: <a href="/api/download" target="_blank">${j.output}</a>`;
+      } else if (j.state === 'failed') {
+        clearInterval(pollTimer); pollTimer = null;
+        setStatus('fail', '失败');
+        $('runBtn').disabled = false;
+        $('batchInfo').textContent = '';
+      }
+    } catch(e) {}
+  }, 800);
+}
+
+loadConfig();
+</script>
+</body>
+</html>
